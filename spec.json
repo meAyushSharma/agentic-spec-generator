@@ -1,0 +1,158 @@
+{
+  "project": {
+    "name": "ui-context-extractor",
+    "description": "Backend service that extracts complete rendered UI context from a given website URL and generates a structured JSON UI specification.",
+    "runtime": "Node.js",
+    "language": "JavaScript (no TypeScript)",
+    "architecture": "REST API + background job processing"
+  },
+  "core_objective": {
+    "goal": "Accept a public URL, render it using Playwright, extract structured UI metadata, and return a normalized JSON UI specification.",
+    "scope": [
+      "Rendered DOM extraction",
+      "Computed style extraction",
+      "Layout bounding boxes",
+      "Design token extraction",
+      "Responsive layout extraction",
+      "Basic interaction states (hover styles)"
+    ],
+    "non_goals": [
+      "Backend logic extraction",
+      "Authentication bypassing",
+      "Scraping private content",
+      "Reverse engineering proprietary JS logic"
+    ]
+  },
+  "dependencies": {
+    "server": "express",
+    "browser_engine": "playwright",
+    "validation": "zod or custom validation",
+    "queue_optional": "bullmq (future scalability)",
+    "storage_optional": "local filesystem or S3 compatible storage"
+  },
+  "api": {
+    "base_path": "/api/v1",
+    "endpoints": [
+      {
+        "method": "POST",
+        "path": "/extract",
+        "description": "Create a UI extraction job",
+        "request_body": {
+          "url": "string (required, valid public http/https URL)",
+          "viewport": {
+            "width": "number (optional, default 1440)",
+            "height": "number (optional, default 900)"
+          },
+          "responsive": "boolean (default true)"
+        },
+        "response": {
+          "jobId": "string",
+          "status": "queued"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extract/:jobId",
+        "description": "Fetch job result",
+        "response": {
+          "status": "queued | processing | completed | failed",
+          "result": "UI spec JSON if completed"
+        }
+      }
+    ]
+  },
+  "pipeline": {
+    "steps": [
+      "Validate URL",
+      "Launch Playwright browser (headless)",
+      "Navigate to URL",
+      "Wait for network idle",
+      "Extract rendered DOM",
+      "Extract computed styles per element",
+      "Extract bounding boxes",
+      "Extract font families used",
+      "Extract unique colors",
+      "Extract breakpoints (render multiple widths if responsive enabled)",
+      "Normalize and compress DOM into layout tree",
+      "Detect repeating component clusters",
+      "Generate structured UI specification JSON",
+      "Store result",
+      "Close browser"
+    ]
+  },
+  "ui_spec_output_format": {
+    "meta": {
+      "title": "string",
+      "description": "string",
+      "viewportAnalyzed": ["desktop", "tablet", "mobile"]
+    },
+    "designTokens": {
+      "colors": ["string"],
+      "fonts": ["string"],
+      "fontSizes": ["string"],
+      "spacingScale": ["number"],
+      "borderRadiusValues": ["string"],
+      "shadows": ["string"]
+    },
+    "layoutTree": {
+      "type": "object",
+      "structure": {
+        "tag": "string",
+        "role": "string",
+        "position": { "x": "number", "y": "number" },
+        "size": { "width": "number", "height": "number" },
+        "display": "string",
+        "children": []
+      }
+    },
+    "components": [
+      {
+        "name": "string",
+        "structureHash": "string",
+        "occurrences": "number",
+        "structure": "layout subtree reference"
+      }
+    ],
+    "responsiveVariants": {
+      "mobile": "layoutTree",
+      "tablet": "layoutTree"
+    },
+    "interactions": [
+      {
+        "element": "selector or id",
+        "hoverStyles": "object",
+        "transition": "string"
+      }
+    ]
+  },
+  "error_handling": {
+    "timeout": "30 seconds max per job",
+    "invalid_url": "400 response",
+    "navigation_failure": "job marked failed",
+    "blocked_by_captcha": "job marked failed",
+    "max_dom_nodes": 5000
+  },
+  "security": {
+    "allowed_protocols": ["http", "https"],
+    "blocked_internal_ips": true,
+    "rate_limit_per_ip": "5 requests per minute",
+    "max_job_runtime": "30 seconds",
+    "browser_sandbox_enabled": true
+  },
+  "performance": {
+    "max_concurrent_browsers": 3,
+    "memory_limit_mb": 1024,
+    "browser_reuse_strategy": "reuse browser instance across jobs"
+  },
+  "logging": {
+    "log_navigation_time": true,
+    "log_extraction_time": true,
+    "log_errors": true
+  },
+  "future_extensions": [
+    "LLM abstraction layer for semantic component naming",
+    "S3 storage integration",
+    "Webhook callback on job completion",
+    "Auth layer for multi-user SaaS mode"
+  ]
+}
